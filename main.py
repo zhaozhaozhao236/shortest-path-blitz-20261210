@@ -26,15 +26,21 @@ def solve(data):
     adj = [[] for _ in range(n)]
     pos = 3
     for _ in range(m):
-        adj[nums[pos]].append((nums[pos + 1], nums[pos + 2]))
+        u, v, w = nums[pos], nums[pos + 1], nums[pos + 2]
+        if u != v:  # a self-loop can never shorten a path (weights >= 0)
+            adj[u].append((v, w))
         pos += 3
+    answers = [-1] * q
     by_source = {}
     for qi in range(q):
-        by_source.setdefault(nums[pos], []).append((nums[pos + 1], qi))
+        s, t = nums[pos], nums[pos + 1]
+        if s == t:
+            answers[qi] = 0
+        else:
+            by_source.setdefault(s, []).append((t, qi))
         pos += 2
-
-    answers = [-1] * q
     dist = [INF] * n
+    pop, push = heappop, heappush
     for source, queries in by_source.items():
         targets = {t for t, _ in queries}
         touched = [source]
@@ -42,10 +48,11 @@ def solve(data):
         heap = [(0, source)]
         remaining = len(targets)
         while heap and remaining:
-            d, u = heappop(heap)
+            d, u = pop(heap)
             if d != dist[u]:
                 continue
             if u in targets:
+                targets.discard(u)
                 remaining -= 1
                 if not remaining:
                     break
@@ -55,7 +62,7 @@ def solve(data):
                     if dist[v] == INF:
                         touched.append(v)
                     dist[v] = nd
-                    heappush(heap, (nd, v))
+                    push(heap, (nd, v))
         for t, qi in queries:
             if dist[t] != INF:
                 answers[qi] = dist[t]
